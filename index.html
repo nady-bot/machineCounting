@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>درج عد النقود — تصميم تفصيلي</title>
+<meta name="claude:search" content="مجسم ثلاثي الأبعاد تفاعلي لوحدة صرف وعد نقود بدرج واحد: مدخل مفتوح من فوق، عجلة سحب وعجلة فصل، سنسورات عدّ وسمك وانحشار، تحويلة رفض، مخرج وشاشة. قائمة تشرح كل قطعة، وسلايدر لزاوية المدخل، وزر تشغيل يحاكي العدّ.">
+<style>
+:root{--bg:#f3f1ee;--fg:#1d2433;--card:#fff;--line:#d6d2cc;--ac:#e8630a;--navy:#1f3a68;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171c;--fg:#e7e9ee;--card:#1d222a;--line:#333a45;--navy:#8fb0ee}}
+:root[data-theme="dark"]{--bg:#14171c;--fg:#e7e9ee;--card:#1d222a;--line:#333a45;--navy:#8fb0ee}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font-family:Tahoma,"Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
+h1{font-size:1rem;margin:0 0 0 auto;color:var(--navy)}
+button{font:inherit;font-size:.85rem;padding:6px 11px;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:6px;cursor:pointer}
+button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+#v{flex:1;min-height:260px;position:relative;touch-action:none;overflow:hidden}
+#v canvas{display:block;width:100%;height:100%}
+#st{position:absolute;top:8px;inset-inline-start:8px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:3px 9px;font-size:.8rem}
+.mk{position:absolute;width:22px;height:22px;border-radius:50%;background:var(--ac);color:#fff;font:bold 12px sans-serif;display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50%);cursor:pointer;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.mk.sel{background:var(--navy);transform:translate(-50%,-50%) scale(1.25);z-index:2}
+#info{padding:10px 16px 14px;border-top:1px solid var(--line);font-size:.85rem;line-height:1.7;max-height:42%;overflow:auto;background:var(--card)}
+#info ol,#info ul{margin:0;padding:0 18px}
+.pl{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}.pl button{font-size:.78rem;padding:3px 8px}
+#pd{padding:6px 0}
+label.ag{display:flex;align-items:center;gap:6px;font-size:.85rem}label.ag input{width:110px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.82rem}
+td,th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:start;white-space:nowrap}
+tr.t td{font-weight:bold;color:var(--ac)}
+</style></head><body>
+<header>
+<button id="bM" class="on">القطع</button><button id="bO">طريقة التشغيل</button>
+<button id="bR">▶ تشغيل</button><button id="bE">فك الأجزاء</button><button id="bC">قطاع / شفاف</button>
+<label class="ag">زاوية المدخل <input type="range" id="ang" min="0" max="45" step="1" value="30"> <b id="av">30°</b></label>
+<h1>درج عد النقود — تصميم تفصيلي</h1>
+</header>
+<div id="v"><div id="st"></div></div><div id="info"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const el=document.getElementById('v'),R=new THREE.WebGLRenderer({antialias:true,alpha:true});el.insertBefore(R.domElement,el.firstChild);R.localClippingEnabled=true;
+const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(40,1,1,5000);
+S.add(new THREE.HemisphereLight(0xffffff,0x555566,.95));
+const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(250,500,350);S.add(dl);
+const gr=new THREE.GridHelper(1000,40,0x8a8f98,0x8a8f98);gr.material.transparent=true;gr.material.opacity=.22;gr.position.y=-2;S.add(gr);
+const m=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.5,metalness:.15},o||{}));
+const body=m(0x2b3038,{roughness:.45,metalness:.25,transparent:true}),wallV=m(0x2b3038,{transparent:true,opacity:.45}),aluT=m(0xcfd5dd,{metalness:.6,roughness:.35,transparent:true,opacity:.5});
+const acc=m(0xe8630a,{roughness:.4}),alu=m(0xcfd5dd,{metalness:.6,roughness:.35}),metal=m(0xb8bec8,{metalness:.7,roughness:.35}),pcb=m(0x1f7a3a),dark=m(0x15171a),grn=m(0x2fbf5f),red=m(0xd83a2e),blue=m(0x3b82f6),white=m(0xffffff),paper=m(0xbfd9c4,{roughness:.9,metalness:0});
+const B=(g,w,h,d,x,y,z,mt)=>{const k=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mt);k.position.set(x,y+h/2,z);g.add(k);return k};
+const CY=(g,r,l,x,y,z,mt)=>{const k=new THREE.Mesh(new THREE.CylinderGeometry(r,r,l,20),mt);k.position.set(x,y+l/2,z);g.add(k);return k};
+const rollers=[];
+const CZ=(g,r,l,x,y,z,mt,dir)=>{const k=new THREE.Mesh(new THREE.CylinderGeometry(r,r,l,24),mt);k.rotation.x=Math.PI/2;k.position.set(x,y,z);g.add(k);
+ if(dir){const t=new THREE.Mesh(new THREE.BoxGeometry(2.5,l,2.5),white);t.position.set(r*.98,0,0);k.add(t);rollers.push([k,r,dir])}return k};
+const MG=new THREE.Group();S.add(MG);
+const P=[null,
+['المدخل المائل (Hopper)','مفتوح من فوق بدون أي غطاء، وزاويته قابلة للضبط من 0 إلى 45 درجة (من السلايدر فوق): تحط رزمة الفلوس بإيدك في أي وقت، والجاذبية بتنزّل الرزمة ناحية بوابة السحب من غير نابض. فوق الرزمة لوح ضغط خفيف يثبّتها على لوح الميل. التعبئة أأمن بين العمليات مش أثناء السحب.',[0,70,0]],
+['الدلائل الجانبية','حيطتين قابلتين للضبط بمسمارين حسب عرض الورقة. بيمسكوا الرزمة مستقيمة عشان ما تدخلش مائلة. كل فئة ليها ضبط، فلو كررت الدرج تضبط الدلائل لكل فئة.',[0,40,0]],
+['عجلة السحب','مطاط عالي الاحتكاك تحت الرزمة. بتسحب **الورقة السفلية** بس وتدفعها قدام. بتلف بالموتور وأهم نقطة فيها نوع المطاط وضغط الرزمة عليها.',[0,-30,0]],
+['عجلة الفصل','قدام الرزمة بفتحة تقريباً بسُمك ورقة واحدة. تسمح لورقة واحدة وترجّع الثانية لو انسحبت معاها. دي أهم قطعة ضد الورقة المزدوجة.',[0,45,0]],
+['سنسور السمك','عجلة صغيرة بذراع تلمس الورقة، ومغناطيس صغير + سنسور Hall يقيس ارتفاع الذراع. لو الارتفاع بقى بسُمك ورقتين (أو ورقة ملصوقة) يتحول للرفض ومايتحسبش.',[0,60,0]],
+['رولرات التغذية','زوجين رولر مطاط (فوق وتحت) بيمسكوا الورقة ويمشوها بسرعة ثابتة على المسار. بتتحرك من نفس الموتور بجيرات أو سير.',[0,-25,0]],
+['سنسور العدّ','حزمة IR: باعث تحت ومستقبل فوق. الورقة بتقطع الحزمة، والورقة بتتحسب لما طرفها الخلفي يعدي (قطع ثم رجوع). في المجسم الحزمة تتحول للأحمر وقت القطع.',[0,50,0]],
+['سنسور الانحشار','في آخر المسار قبل التحويلة. لو الورقة ما وصلتش في الزمن المحدد (timeout) أو فضلت تقطع الحزمة أكتر من اللازم → الموتور يقف وينبه الشاشة والويب.',[0,50,0]],
+['تحويلة الرفض','لوح برتقالي متحرك بسولينويد. الورقة السليمة تعدي فوقه للمخرج، والمرفوضة (مزدوجة أو تالفة) ينزل ويرميها في درج الرفض تحته.',[0,-35,0]],
+['المخرج والصينية','فتحة على الجنب وصينية مفتوحة. الأوراق تتجمع فوق بعض في رزمة تاخدها بإيدك بسهولة. السنسور بيتأكد إن آخر ورقة خرجت قبل ما يبعت "تم" للسيرفر.',[50,0,0]],
+['سنسور الدرج الفاضي','في أرضية المدخل تحت الرزمة. لما الرزمة تخلص يدي إنذار "فاضي" قبل أمر ناقص أو بيعدّ على الفاضي.',[0,-30,0]],
+['الموتور','موتور DC بجيربوكس وإنكودر. بيحرك السحب والتغذية، والإنكودر بيتأكد من الحركة الفعلية (لو الموتور لفّ والورق مش طالع يبقى في مشكلة).',[0,0,60]],
+['الإلكترونيات','ESP32 (واي فاي + المنطق + قراءة السنسورات)، سواق موتور، وباور مع تحويل لـ 5V و3.3V. مركبين على الحيطة الخلفية، والباور في الركن. تأكد من جهد الموتور قبل ما تختار الباور.',[0,0,-60]],
+['الشاشة والتحكم','شاشة TFT تعرض رقم الأمر والعدّ والأخطاء، وزر طوارئ بيقطع الموتور مباشرة، و3 لمبات حالة.',[0,0,60]],
+['الغطاء (Enclosure)','غطاء علوي وجوانب بيقفلوا الميكانيكا والإلكترونيات (حماية من الغبار والأيدي والتلاعب). مفتوح في مكانين بس: المدخل (فتحة علوية فوق الرزمة) والمخرج (الفتحة الجانبية والصينية). شوف الداخل بزر "قطاع / شفاف" أو "فك الأجزاء". للصيانة خليه بمفصلة أو مسامير سهلة الفك.',[0,90,0]]];
+const G=[new THREE.Group()];MG.add(G[0]);
+for(let i=1;i<P.length;i++){const g=new THREE.Group();MG.add(g);G[i]=g}
+const[bs,H,GD,PK,SP,TH,FD,IC,JM,DV,EX,ES,MT,EL,UI]=G;
+
+/* ---- base + walls ---- */
+B(bs,460,4,190,30,0,0,body);B(bs,460,110,4,30,4,-95,body);B(bs,4,110,190,-198,4,0,body);B(bs,262,110,4,129,4,95,wallV);
+B(bs,4,110,55,262,4,-67.5,body);B(bs,4,110,55,262,4,67.5,body);B(bs,4,27,80,262,4,0,body);B(bs,4,62,80,262,52,0,body);B(bs,2,2,80,263,52,0,acc);
+B(bs,169,2,80,90.5,29,0,metal);B(bs,45,2,80,237.5,29,0,metal);B(bs,170,2,80,105,52,0,aluT);
+/* ---- 1 hopper ---- */
+const TG=[],tl_=g=>{const t=new THREE.Group();t.position.set(-20,31,0);g.add(t);TG.push(t);return t};const Ht=tl_(H),Gt=tl_(GD),Et=tl_(ES);
+const ang=document.getElementById('ang'),av=document.getElementById('av'),setAng=()=>{const a=+ang.value;av.textContent=a+'°';TG.forEach(t=>t.rotation.z=-a*Math.PI/180)};ang.oninput=setAng;setAng();
+B(Ht,190,2,80,-95,-2,0,metal);B(Ht,165,34,70,-104.5,0,0,paper);B(Ht,158,3,68,-104.5,34,0,alu);B(Ht,30,6,10,-104.5,37,0,metal);B(Ht,3,45,80,-190,0,0,metal);B(Ht,3,30,80,-20.5,3,0,metal);
+/* ---- 2 guides ---- */
+[-42,42].forEach(z=>{B(Gt,175,40,3,-100,0,z,metal);[-150,-60].forEach(x=>CY(Gt,5,8,x,40,z,acc))});
+/* ---- 3 pick roller / 4 separation roller ---- */
+CZ(PK,14,50,-8,17,0,acc,-1);CZ(PK,3,110,-8,17,0,metal);CZ(PK,12,4,-8,17,-52,metal);
+CZ(SP,9,50,-8,42,0,dark,.25);CZ(SP,2.5,76,-8,42,0,metal);B(SP,4,16,4,-8,42,-36,metal);B(SP,4,16,4,-8,42,36,metal);B(SP,10,4,76,-8,58,0,metal);
+/* ---- 5 thickness sensor ---- */
+CZ(TH,4,20,30,35,0,dark);B(TH,36,2,6,48,38,0,metal);B(TH,4,3,4,60,40,0,red);B(TH,8,3,8,60,44,0,grn);B(TH,4,14,4,68,38,-14,metal);
+/* ---- 6 feed rollers ---- */
+[70,140].forEach(x=>{CZ(FD,10,50,x,21,0,dark,-1);CZ(FD,10,50,x,41,0,dark,1);CZ(FD,2.5,90,x,21,0,metal);CZ(FD,2.5,90,x,41,0,metal);CZ(FD,9,4,x,21,-52,metal)});
+/* ---- 7 count sensor / 8 jam sensor ---- */
+const beamM=new THREE.MeshBasicMaterial({color:0x32d74b,transparent:true,opacity:.85});
+B(IC,8,6,10,105,23,0,grn);B(IC,8,6,10,105,46,0,grn);{const b=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,17,8),beamM);b.position.set(105,38,0);IC.add(b)}
+B(JM,8,6,10,172,23,0,blue);B(JM,8,6,10,172,46,0,blue);{const b=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,17,8),new THREE.MeshBasicMaterial({color:0x3b82f6,transparent:true,opacity:.7}));b.position.set(172,38,0);JM.add(b)}
+/* ---- 9 diverter + reject bin ---- */
+B(DV,40,2,70,195,29,0,acc);B(DV,24,22,24,195,8,62,dark);B(DV,3,3,40,195,26,40,metal);
+B(DV,60,2,76,195,6,0,dark);B(DV,60,14,2,195,6,-38,dark);B(DV,60,14,2,195,6,38,dark);B(DV,2,14,76,166,6,0,dark);B(DV,2,14,76,224,6,0,dark);B(DV,50,3,60,195,8,0,m(0xd9a0a0,{roughness:.9,metalness:0}));
+/* ---- 10 exit tray ---- */
+B(EX,110,3,84,315,22,0,alu);B(EX,110,10,2,315,25,-42,alu);B(EX,110,10,2,315,25,42,alu);
+const outS=new THREE.Mesh(new THREE.BoxGeometry(80,1,66),paper);outS.position.set(325,25.5,0);outS.scale.y=.01;EX.add(outS);
+/* ---- 11 empty sensor ---- */
+B(Et,10,2,10,-60,-1,0,grn);B(Et,14,1,14,-60,-2,0,dark);
+/* ---- 12 motor ---- */
+B(MT,50,28,30,-8,3,75,dark);B(MT,30,26,16,-8,4,58,metal);B(MT,16,16,2,-8,9,91,pcb);
+/* ---- 13 electronics ---- */
+B(EL,200,60,2,40,40,-92,pcb);B(EL,30,50,4,-20,45,-89,dark);B(EL,12,16,5,-20,60,-85,metal);B(EL,26,26,4,40,50,-89,grn);B(EL,40,10,6,100,45,-88,red);B(EL,100,40,44,-130,4,-68,metal);{const k=new THREE.Mesh(new THREE.CylinderGeometry(6,6,8,16),dark);k.rotation.z=Math.PI/2;k.position.set(-201,40,-60);EL.add(k)}
+/* ---- 14 screen ---- */
+const N=5;let cnt=0,state='IDLE',outN=0;
+const sc=document.createElement('canvas');sc.width=450;sc.height=250;const sx=sc.getContext('2d'),stex=new THREE.CanvasTexture(sc);
+function drawScreen(){sx.fillStyle='#07090c';sx.fillRect(0,0,450,250);sx.fillStyle='#e8630a';sx.font='bold 24px sans-serif';sx.textAlign='left';sx.fillText('ORDER #1024',16,34);
+ sx.fillStyle='#aab';sx.font='20px sans-serif';sx.textAlign='right';sx.fillText('200 EGP x '+N,434,34);sx.fillStyle='#e7e9ee';sx.font='bold 78px sans-serif';sx.textAlign='center';sx.fillText(cnt+' / '+N,225,130);
+ sx.fillStyle='#333a45';sx.fillRect(30,150,390,14);sx.fillStyle='#32d74b';sx.fillRect(30,150,390*cnt/N,14);sx.font='22px sans-serif';sx.fillStyle=state=='DONE'?'#32d74b':'#aab';
+ sx.fillText(state=='RUN'?'COUNTING...':state=='DONE'?'DONE - TAKE NOTES':'READY',225,205);sx.fillStyle='#aab';sx.font='16px sans-serif';sx.textAlign='left';sx.fillText('REJECT 0',16,238);stex.needsUpdate=true}
+B(UI,98,58,3,160,41,95.5,dark);{const p=new THREE.Mesh(new THREE.PlaneGeometry(90,50),new THREE.MeshBasicMaterial({map:stex}));p.position.set(160,70,97.3);UI.add(p)}
+CZ(UI,16,4,50,70,97.5,metal);CZ(UI,11,10,50,70,101,red);[[205,grn],[215,blue],[225,red]].forEach(a=>CZ(UI,3,3,a[0],95,97.5,a[1]));
+/* ---- 15 enclosure: closed except input (top opening over the hopper) and output (side slot) ---- */
+const Cv=G[15];B(Cv,290,3,194,117,114,0,body);B(Cv,170,3,51,-113,114,69.5,body);B(Cv,170,3,51,-113,114,-69.5,body);B(Cv,196,110,4,-100,4,95,body);
+B(Cv,170,4,2,-113,114,44.5,acc);B(Cv,170,4,2,-113,114,-44.5,acc);B(Cv,2,4,89,-28,114,0,acc);
+/* moving note */
+const noteM=m(0x7fbf8f,{roughness:.8,metalness:0,clippingPlanes:[new THREE.Plane(new THREE.Vector3(1,0,0),24)]}),note=new THREE.Mesh(new THREE.BoxGeometry(165,.6,72),noteM);note.position.set(-107,31.4,0);note.visible=false;MG.add(note);
+
+/* ---- UI ---- */
+const STEPS=['الويب يبعت الأمر: <code>{order_id, denom, count}</code> للـ ESP32 (MQTT أو REST).','الـ ESP32 يتأكد من الأمر ومن إن الدرج مش فاضي (سنسور 11)، ويشغّل الموتور.','عجلة السحب (3) تسحب الورقة السفلية من الرزمة، وعجلة الفصل (4) تمنع الثانية.','سنسور السمك (5) يفحص: ورقة واحدة سليمة ولا مزدوجة؟','رولرات التغذية (6) تمشي الورقة على المسار بسرعة ثابتة.','سنسور العدّ (7) يحسبها لما طرفها الخلفي يعدي.','التحويلة (9): سليمة → المخرج، مرفوضة → درج الرفض ومايتحسبش، ويحاول مرة تانية (بحد أقصى للمحاولات).','سنسور الانحشار (8) يراقب الوقت؛ لو الورقة اتأخرت → وقف وتنبيه.','لما العدّ = المطلوب، الموتور يقف، وبعد ما آخر ورقة تخرج يبعت للسيرفر <code>{order_id, counted, rejected, status}</code>.','الشاشة تعرض العدّ لحظياً. زر الطوارئ يقطع الموتور في أي وقت.'];
+let view='M',sel=0,expl=false,cut_=false,th=.85,ph=1.0,rad=780,tgt=new THREE.Vector3(0,60,0);
+const info=document.getElementById('info'),stEl=document.getElementById('st');
+function upd(){stEl.textContent=(state=='RUN'?'يعدّ…':state=='DONE'?'تم — استلم الأوراق':'جاهز')+' | العدّ '+cnt+' / '+N;bR.textContent=state=='RUN'?'⏸ إيقاف':'▶ تشغيل';bR.classList.toggle('on',state=='RUN')}
+function pd(){const d=document.getElementById('pd');if(!d)return;d.innerHTML=sel?`<b>${sel}. ${P[sel][0]}</b><br>${P[sel][1].replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}`:'اختار قطعة من القائمة لتوضيحها وتحديدها في المجسم. المدخل مفتوح من فوق بالكامل.';
+ document.querySelectorAll('.pl button').forEach(b=>b.classList.toggle('on',+b.dataset.i==sel))}
+function show(w){view=w;bM.classList.toggle('on',w=='M');bO.classList.toggle('on',w=='O');
+ info.innerHTML=w=='M'?'<div class="pl">'+P.slice(1).map((p,i)=>`<button data-i="${i+1}">${i+1} ${p[0].split(' (')[0]}</button>`).join('')+'</div><div id="pd"></div>':
+ '<ol>'+STEPS.map(s=>'<li>'+s+'</li>').join('')+'</ol>';
+ if(w=='M')pd()}
+function select(i){sel=i;mk.forEach((d,j)=>d&&d.classList.toggle('sel',j==i));if(view!='M')show('M');else pd()}
+info.onclick=e=>{const b=e.target.closest('[data-i]');if(b)select(+b.dataset.i)};
+const mk=[];
+const hl=new THREE.Box3Helper(new THREE.Box3(),0xe8630a);hl.visible=false;S.add(hl);
+bM.onclick=()=>show('M');bO.onclick=()=>show('O');
+bE.onclick=()=>{expl=!expl;bE.classList.toggle('on',expl)};
+bC.onclick=()=>{cut_=!cut_;bC.classList.toggle('on',cut_);body.opacity=cut_?.12:1;body.depthWrite=!cut_;wallV.opacity=cut_?.08:.45;aluT.opacity=cut_?.2:.5};
+bR.onclick=()=>{if(state=='RUN'){state='IDLE'}else{if(state=='DONE'){cnt=0;outN=0;outS.scale.y=.01;outS.position.y=25.5}state='RUN'}drawScreen();upd()};
+function cam(){C.position.set(tgt.x+rad*Math.sin(ph)*Math.sin(th),tgt.y+rad*Math.cos(ph),tgt.z+rad*Math.sin(ph)*Math.cos(th));C.lookAt(tgt)}
+function size(){const w=el.clientWidth,h=el.clientHeight;R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(w,h,false);C.aspect=w/h;C.updateProjectionMatrix()}
+new ResizeObserver(size).observe(el);
+const ptr=new Map();let pdist=0;const cvs=R.domElement;
+cvs.onpointerdown=e=>{cvs.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);pdist=0};
+cvs.onpointerup=cvs.onpointercancel=e=>ptr.delete(e.pointerId);
+cvs.onpointermove=e=>{const p=ptr.get(e.pointerId);if(!p)return;
+ if(ptr.size==2){ptr.set(e.pointerId,[e.clientX,e.clientY]);const a=[...ptr.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(pdist)rad=Math.min(1400,Math.max(200,rad*pdist/d));pdist=d;return}
+ th-=(e.clientX-p[0])*.008;ph=Math.min(1.55,Math.max(.15,ph-(e.clientY-p[1])*.008));ptr.set(e.pointerId,[e.clientX,e.clientY])};
+cvs.onwheel=e=>{e.preventDefault();rad=Math.min(1400,Math.max(200,rad*(1+e.deltaY*.001)))};
+
+/* ---- simulation + loop ---- */
+const PER=3.2;let t=0,pb=false,last=performance.now();const bx=new THREE.Box3(),v3=new THREE.Vector3();
+function step(dt){if(state!='RUN')return;t+=dt;const q=Math.min(t/PER,1),cx=-107+q*390;note.position.x=cx;note.visible=true;
+ const blk=cx+82>105&&cx-82<105;beamM.color.setHex(blk?0xd83a2e:0x32d74b);if(pb&&!blk){cnt++;drawScreen();upd()}pb=blk;
+ rollers.forEach(r=>r[0].rotateY(r[2]*(122/r[1])*dt));
+ if(q>=1){t=0;note.visible=false;outN++;const h=1+outN*2.4;outS.scale.y=h;outS.position.y=25+h/2;if(cnt>=N){state='DONE';drawScreen();upd()}}}
+(function loop(){requestAnimationFrame(loop);const now=performance.now(),dt=Math.min((now-last)/1000,.1);last=now;step(dt);
+ for(let i=1;i<P.length;i++){const g=G[i],o=P[i][2];g.position.x+=((expl?o[0]:0)-g.position.x)*.12;g.position.y+=((expl?o[1]:0)-g.position.y)*.12;g.position.z+=((expl?o[2]:0)-g.position.z)*.12}
+ cam();R.render(S,C);
+ if(sel){hl.box.setFromObject(G[sel]);hl.visible=true}else hl.visible=false})();
+size();show('M');drawScreen();upd();
+</script></body></html>
